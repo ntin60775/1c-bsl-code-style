@@ -243,6 +243,21 @@ class EdgeCaseTest(unittest.TestCase):
         self.assertIn("if-nesting", out)
         self.assertIn("fixed=1", err)
 
+    def test_fix_keeps_comment_lines_and_fixes_blank_lines(self):
+        text = (
+            "Процедура Тест()\r\n"
+            "// комментарий без отступа\r\n"
+            "   \r\n"
+            "\tМ = 1;\r\n"
+            "КонецПроцедуры\r\n"
+        )
+        path = self.write_case(text)
+        analyze_path(path, checks={"tab-rhythm"}, fix=True)
+        fixed = path.read_bytes().decode("utf-8-sig")
+        self.assertIn("// комментарий без отступа\r\n", fixed)
+        self.assertIn("\t\r\n", fixed)
+        self.assertNotIn("   \r\n", fixed)
+
     # -- атомарность ---------------------------------------------------
 
     def test_fix_preserves_file_mode(self):
