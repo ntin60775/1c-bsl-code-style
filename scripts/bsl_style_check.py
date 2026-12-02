@@ -324,6 +324,10 @@ def _fix_tab_rhythm(
     changed = False
     for index, method_start, method_end in _blank_lines_to_check(code_lines, literal_line):
         body, newline = _strip_newline(raw_lines[index])
+        # code-view маскирует комментарии и литералы пробелами: строка с комментарием
+        # выглядит пустой, но перезапись сырой строки уничтожила бы комментарий.
+        if body.strip("\t "):
+            continue
         expected_body = "\t" * _expected_tabs(code_lines, index, method_start, method_end)
         if body != expected_body:
             raw_lines[index] = expected_body + newline
