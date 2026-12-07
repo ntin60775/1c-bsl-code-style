@@ -243,6 +243,46 @@ class EdgeCaseTest(unittest.TestCase):
         self.assertIn("if-nesting", out)
         self.assertIn("fixed=1", err)
 
+    def test_fix_keeps_comment_lines_and_fixes_blank_lines(self):
+        text = (
+            "Процедура Тест()\r\n"
+            "// комментарий без отступа\r\n"
+            "   \r\n"
+            "\tМ = 1;\r\n"
+            "КонецПроцедуры\r\n"
+        )
+        path = self.write_case(text)
+        analyze_path(path, checks={"tab-rhythm"}, fix=True)
+        fixed = path.read_bytes().decode("utf-8-sig")
+        self.assertIn("// комментарий без отступа\r\n", fixed)
+        self.assertIn("\t\r\n", fixed)
+        self.assertNotIn("   \r\n", fixed)
+
+    def test_check_does_not_flag_comment_lines(self):
+        text = (
+            "Процедура Тест()\r\n"
+            "\tМ = 1;\r\n"
+            "\t// комментарий внутри метода\r\n"
+            "\tУ = 2;\r\n"
+            "КонецПроцедуры\r\n"
+        )
+        path = self.write_case(text)
+        self.assertEqual(analyze_path(path, checks={"tab-rhythm"}), [])
+
+    def test_check_still_flags_blank_line_near_comment(self):
+        text = (
+            "Процедура Тест()\r\n"
+            "\tМ = 1;\r\n"
+            "\t// комментарий\r\n"
+            "   \r\n"
+            "\tУ = 2;\r\n"
+            "КонецПроцедуры\r\n"
+        )
+        path = self.write_case(text)
+        violations = analyze_path(path, checks={"tab-rhythm"})
+        self.assertEqual(len(violations), 1)
+        self.assertEqual(violations[0].line_number, 4)
+
     # -- атомарность ---------------------------------------------------
 
     def test_fix_preserves_file_mode(self):
